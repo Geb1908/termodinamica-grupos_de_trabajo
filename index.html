@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333;
+        }
+
+        .thermo-container {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            padding: 20px;
+            border-radius: 12px;
+            color: var(--text-color);
+        }
+
+        .thermo-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .thermo-header h2 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .group-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .group-card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+            border-top: 5px solid var(--accent-color);
+            transition: transform 0.2s;
+        }
+
+        .group-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .group-title {
+            background: #f8f9fa;
+            padding: 15px;
+            font-weight: bold;
+            color: var(--primary-color);
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .student-list {
+            list-style: none;
+            padding: 15px;
+            margin: 0;
+        }
+
+        .student-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f1f1;
+            font-size: 0.95em;
+        }
+
+        .student-item:last-child {
+            border-bottom: none;
+        }
+
+        .badge-count {
+            background: var(--accent-color);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+        }
+
+        .pending-box {
+            margin-top: 25px;
+            padding: 15px;
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="thermo-container">
+    <div class="thermo-header">
+        <h2>Termodinámica y Máquinas Térmicas</h2>
+        <p>Distribución de Grupos de Trabajo - Ciclo 2026</p>
+    </div>
+
+    <div id="groups-container" class="group-grid">
+        </div>
+
+    <div id="pending-container">
+        </div>
+</div>
+
+<script>
+    // Datos consumidos desde el JSON
+    const data = {
+        "grupos": [
+            {
+                "id": 1,
+                "alumnos": ["Sophia Geminani Bianchini", "Lucia Gomez", "Serena Pisacic", "Mercedes Simeone", "Luz Candela Taborda", "María Tarelli"]
+            },
+            {
+                "id": 2,
+                "alumnos": ["Junior Valentino Aliaga Aguirre", "Federico Garcia Lorenzi", "Thiago Sebastián Martinez", "Juan Jose Villalba Tennen", "Santino Villarruel"]
+            },
+            {
+                "id": 3,
+                "alumnos": ["Aldana Mariel Avalos Gonzalez", "Alicia Abril Avila", "Lourdes Correa Martin", "Valentina Di Lallo", "Abril Dulcce", "Esmeralda Giuliano Albo"]
+            },
+            {
+                "id": 4,
+                "alumnos": ["Facundo Besze", "Valentin Roberto Cabrera", "Juan Francisco Demarco", "Bruno Lorenzo Lopez", "Armando Moroni", "Santiago Pablo Verdes"]
+            },
+            {
+                "id": 5,
+                "alumnos": ["Carla Correa", "Sofía Jazmin Dal Molin", "Milagros María Pandiani", "Delfina Piccinelli", "Victoria Salas", "Martin Gonzalo Verde"]
+            },
+            {
+                "id": 6,
+                "alumnos": ["Dante D'Acosta", "Benicio Del Favero", "Benjamín Flores", "Agustín Rocha", "Bautista Sar"]
+            },
+            {
+                "id": 7,
+                "alumnos": ["Gonzalo Almiron", "Mateo Lucas Etchart", "Gaetano Agustin Fornelli", "Julian Lionel Hereñu", "Nazareno Milanesi", "Fausto Rattín"]
+            }
+        ],
+        "pendientes": ["Santino Tiziano Gómez Silva"]
+    };
+
+    function renderGroups() {
+        const container = document.getElementById('groups-container');
+        
+        data.grupos.forEach(grupo => {
+            const card = document.createElement('div');
+            card.className = 'group-card';
+            
+            let studentsHTML = grupo.alumnos.map(al => `<li class="student-item">${al}</li>`).join('');
+            
+            card.innerHTML = `
+                <div class="group-title">
+                    Grupo ${grupo.id}
+                    <span class="badge-count">${grupo.alumnos.length}</span>
+                </div>
+                <ul class="student-list">
+                    ${studentsHTML}
+                </ul>
+            `;
+            container.appendChild(card);
+        });
+
+        // Render Pendientes
+        const pendingContainer = document.getElementById('pending-container');
+        if(data.pendientes.length > 0) {
+            pendingContainer.innerHTML = `
+                <div class="pending-box">
+                    <strong>Alumnos Pendientes de Asignación:</strong> ${data.pendientes.join(', ')}
+                </div>
+            `;
+        }
+    }
+
+    renderGroups();
+</script>
+
+</body>
+</html>
