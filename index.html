@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
         :root {
             --primary-color: #2c3e50;
@@ -9,6 +10,7 @@
             --bg-color: #f4f7f6;
             --card-bg: #ffffff;
             --text-color: #333;
+            --highlight: #e8f4fd;
         }
 
         .thermo-container {
@@ -17,11 +19,13 @@
             padding: 20px;
             border-radius: 12px;
             color: var(--text-color);
+            max-width: 1000px;
+            margin: auto;
         }
 
         .thermo-header {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 25px;
         }
 
         .thermo-header h2 {
@@ -29,6 +33,31 @@
             margin-bottom: 5px;
         }
 
+        /* Buscador */
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 30px;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-color);
+        }
+
+        /* Grid de Grupos */
         .group-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -41,11 +70,11 @@
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
             overflow: hidden;
             border-top: 5px solid var(--accent-color);
-            transition: transform 0.2s;
+            transition: all 0.3s ease;
         }
 
-        .group-card:hover {
-            transform: translateY(-5px);
+        .group-card.hidden {
+            display: none;
         }
 
         .group-title {
@@ -56,6 +85,7 @@
             border-bottom: 1px solid #eee;
             display: flex;
             justify-content: space-between;
+            align-items: center;
         }
 
         .student-list {
@@ -65,13 +95,16 @@
         }
 
         .student-item {
-            padding: 8px 0;
+            padding: 8px 10px;
             border-bottom: 1px solid #f1f1f1;
             font-size: 0.95em;
+            border-radius: 4px;
         }
 
-        .student-item:last-child {
-            border-bottom: none;
+        .student-item.match {
+            background-color: var(--highlight);
+            font-weight: bold;
+            color: var(--accent-color);
         }
 
         .badge-count {
@@ -89,6 +122,13 @@
             border-left: 5px solid #ffc107;
             border-radius: 5px;
         }
+
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            color: #777;
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -96,85 +136,101 @@
 <div class="thermo-container">
     <div class="thermo-header">
         <h2>Termodinámica y Máquinas Térmicas</h2>
-        <p>Distribución de Grupos de Trabajo - Ciclo 2026</p>
+        <p>Listado Interactivo de Grupos 2026</p>
+    </div>
+
+    <div class="search-wrapper">
+        <input type="text" id="studentSearch" class="search-input" placeholder="Buscar alumno por nombre o apellido...">
     </div>
 
     <div id="groups-container" class="group-grid">
         </div>
+
+    <div id="noResults" class="no-results">No se encontraron alumnos que coincidan con la búsqueda.</div>
 
     <div id="pending-container">
         </div>
 </div>
 
 <script>
-    // Datos consumidos desde el JSON
+    // JSON de datos consolidado
     const data = {
         "grupos": [
-            {
-                "id": 1,
-                "alumnos": ["Sophia Geminani Bianchini", "Lucia Gomez", "Serena Pisacic", "Mercedes Simeone", "Luz Candela Taborda", "María Tarelli"]
-            },
-            {
-                "id": 2,
-                "alumnos": ["Junior Valentino Aliaga Aguirre", "Federico Garcia Lorenzi", "Thiago Sebastián Martinez", "Juan Jose Villalba Tennen", "Santino Villarruel"]
-            },
-            {
-                "id": 3,
-                "alumnos": ["Aldana Mariel Avalos Gonzalez", "Alicia Abril Avila", "Lourdes Correa Martin", "Valentina Di Lallo", "Abril Dulcce", "Esmeralda Giuliano Albo"]
-            },
-            {
-                "id": 4,
-                "alumnos": ["Facundo Besze", "Valentin Roberto Cabrera", "Juan Francisco Demarco", "Bruno Lorenzo Lopez", "Armando Moroni", "Santiago Pablo Verdes"]
-            },
-            {
-                "id": 5,
-                "alumnos": ["Carla Correa", "Sofía Jazmin Dal Molin", "Milagros María Pandiani", "Delfina Piccinelli", "Victoria Salas", "Martin Gonzalo Verde"]
-            },
-            {
-                "id": 6,
-                "alumnos": ["Dante D'Acosta", "Benicio Del Favero", "Benjamín Flores", "Agustín Rocha", "Bautista Sar"]
-            },
-            {
-                "id": 7,
-                "alumnos": ["Gonzalo Almiron", "Mateo Lucas Etchart", "Gaetano Agustin Fornelli", "Julian Lionel Hereñu", "Nazareno Milanesi", "Fausto Rattín"]
-            }
+            { "id": 1, "alumnos": ["Sophia Geminani Bianchini", "Lucia Gomez", "Serena Pisacic", "Mercedes Simeone", "Luz Candela Taborda", "María Tarelli"] },
+            { "id": 2, "alumnos": ["Junior Valentino Aliaga Aguirre", "Federico Garcia Lorenzi", "Thiago Sebastián Martinez", "Juan Jose Villalba Tennen", "Santino Villarruel"] },
+            { "id": 3, "alumnos": ["Aldana Mariel Avalos Gonzalez", "Alicia Abril Avila", "Lourdes Correa Martin", "Valentina Di Lallo", "Abril Dulcce", "Esmeralda Giuliano Albo"] },
+            { "id": 4, "alumnos": ["Facundo Besze", "Valentin Roberto Cabrera", "Juan Francisco Demarco", "Bruno Lorenzo Lopez", "Armando Moroni", "Santiago Pablo Verdes"] },
+            { "id": 5, "alumnos": ["Carla Correa", "Sofía Jazmin Dal Molin", "Milagros María Pandiani", "Delfina Piccinelli", "Victoria Salas", "Martin Gonzalo Verde"] },
+            { "id": 6, "alumnos": ["Dante D'Acosta", "Benicio Del Favero", "Benjamín Flores", "Agustín Rocha", "Bautista Sar"] },
+            { "id": 7, "alumnos": ["Gonzalo Almiron", "Mateo Lucas Etchart", "Gaetano Agustin Fornelli", "Julian Lionel Hereñu", "Nazareno Milanesi", "Fausto Rattín"] }
         ],
         "pendientes": ["Santino Tiziano Gómez Silva"]
     };
 
-    function renderGroups() {
-        const container = document.getElementById('groups-container');
-        
+    const container = document.getElementById('groups-container');
+    const searchInput = document.getElementById('studentSearch');
+    const noResults = document.getElementById('noResults');
+
+    function render() {
+        container.innerHTML = '';
         data.grupos.forEach(grupo => {
             const card = document.createElement('div');
             card.className = 'group-card';
+            card.dataset.groupId = grupo.id;
             
-            let studentsHTML = grupo.alumnos.map(al => `<li class="student-item">${al}</li>`).join('');
+            const listHTML = grupo.alumnos.map(al => `<li class="student-item" data-name="${al.toLowerCase()}">${al}</li>`).join('');
             
             card.innerHTML = `
                 <div class="group-title">
                     Grupo ${grupo.id}
                     <span class="badge-count">${grupo.alumnos.length}</span>
                 </div>
-                <ul class="student-list">
-                    ${studentsHTML}
-                </ul>
+                <ul class="student-list">${listHTML}</ul>
             `;
             container.appendChild(card);
         });
 
-        // Render Pendientes
         const pendingContainer = document.getElementById('pending-container');
         if(data.pendientes.length > 0) {
             pendingContainer.innerHTML = `
                 <div class="pending-box">
-                    <strong>Alumnos Pendientes de Asignación:</strong> ${data.pendientes.join(', ')}
+                    <strong>Pendientes de asignación:</strong> ${data.pendientes.join(', ')}
                 </div>
             `;
         }
     }
 
-    renderGroups();
+    searchInput.addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase().trim();
+        const cards = document.querySelectorAll('.group-card');
+        let totalVisible = 0;
+
+        cards.forEach(card => {
+            const items = card.querySelectorAll('.student-item');
+            let hasMatch = false;
+
+            items.forEach(item => {
+                const name = item.dataset.name;
+                if (term === '' || name.includes(term)) {
+                    item.classList.toggle('match', term !== '' && name.includes(term));
+                    hasMatch = true;
+                } else {
+                    item.classList.remove('match');
+                }
+            });
+
+            if (hasMatch) {
+                card.classList.remove('hidden');
+                totalVisible++;
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+
+        noResults.style.display = totalVisible === 0 ? 'block' : 'none';
+    });
+
+    render();
 </script>
 
 </body>
